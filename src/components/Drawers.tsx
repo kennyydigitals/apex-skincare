@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, CreditCard, MessageCircle, MapPin, ChevronLeft, Check } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, MessageCircle, MapPin, ChevronLeft } from 'lucide-react';
 import { useStore } from '@/store';
 import { naira, products as allProducts } from '@/data';
 import { supabase } from '@/lib/supabase';
@@ -12,8 +12,6 @@ const FREE_DELIVERY_CITY = 'onitsha';
 function computeDeliveryFee(city: string): number {
   return city.trim().toLowerCase() === FREE_DELIVERY_CITY ? 0 : DELIVERY_FEE;
 }
-const PAYSTACK_PUBLIC_KEY = 'pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
-
 const NIGERIAN_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
   'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT - Abuja', 'Gombe',
@@ -21,22 +19,6 @@ const NIGERIAN_STATES = [
   'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto',
   'Taraba', 'Yobe', 'Zamfara',
 ];
-
-declare global {
-  interface Window {
-    PaystackPop: {
-      setup: (config: {
-        key: string;
-        email: string;
-        amount: number;
-        currency: string;
-        ref: string;
-        callback: (response: { reference: string }) => void;
-        onClose: () => void;
-      }) => { openIframe: () => void };
-    };
-  }
-}
 
 interface DeliveryInfo {
   name: string;
@@ -57,10 +39,6 @@ const emptyDelivery: DeliveryInfo = {
   state: '',
   notes: '',
 };
-
-function generateRef() {
-  return 'ABW-' + Date.now() + '-' + Math.floor(Math.random() * 1000000);
-}
 
 function buildWhatsAppOrder(cart: CartItem[], total: number, info: DeliveryInfo, deliveryFee: number) {
   const lines = cart.map((item) => `• ${item.product.name} (${item.product.brand}) x${item.quantity} — ${naira(item.product.price * item.quantity)}`);
@@ -91,7 +69,7 @@ function validateDelivery(info: DeliveryInfo): string | null {
   return null;
 }
 
-function buildOrderPayload(cart: CartItem[], total: number, info: DeliveryInfo, method: 'paystack' | 'whatsapp', deliveryFee: number, userId?: string, reference?: string) {
+function buildOrderPayload(cart: CartItem[], total: number, info: DeliveryInfo, deliveryFee: number, userId?: string) {
   return {
     customer_name: info.name,
     email: info.email,
@@ -111,9 +89,9 @@ function buildOrderPayload(cart: CartItem[], total: number, info: DeliveryInfo, 
     subtotal: Math.round(total * 100),
     delivery_fee: Math.round(deliveryFee * 100),
     total: Math.round((total + deliveryFee) * 100),
-    payment_method: method,
-    payment_status: method === 'whatsapp' ? 'pending' : 'paid',
-    payment_reference: reference || null,
+    payment_method: 'whatsapp',
+    payment_status: 'pending',
+    payment_reference: null,
   };
 }
 
@@ -122,8 +100,6 @@ export function CartDrawer() {
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
   const [delivery, setDelivery] = useState<DeliveryInfo>(emptyDelivery);
   const [formError, setFormError] = useState('');
-  const [paying, setPaying] = useState(false);
-  const [paySuccess, setPaySuccess] = useState(false);
   const [orderError, setOrderError] = useState('');
 
   useEffect(() => {
@@ -167,7 +143,7 @@ export function CartDrawer() {
     }
     setFormError('');
     setOrderError('');
-    const { error: dbError } = await supabase.from('orders').insert([buildOrderPayload(cart, cartTotal, delivery, 'whatsapp', deliveryFee, user?.id)]);
+    const { error: dbError } = await supabase.from('orders').insert([buildOrderPayload(cart, cartTotal, delivery, deliveryFee, user?.id)]);
     if (dbError) {
       setOrderError('Could not save your order. Please try again.');
       return;
@@ -176,40 +152,6 @@ export function CartDrawer() {
     clearCart();
     setStep('cart');
     setDelivery(emptyDelivery);
-  };
-
-  const handlePaystack = async () => {
-    const error = validateDelivery(delivery);
-    if (error) {
-      setFormError(error);
-      return;
-    }
-    setFormError('');
-    setOrderError('');
-    setPaying(true);
-    const reference = generateRef();
-    const handler = window.PaystackPop.setup({
-      key: PAYSTACK_PUBLIC_KEY,
-      email: delivery.email,
-      amount: Math.round(grandTotal * 100),
-      currency: 'NGN',
-      ref: reference,
-      callback: async () => {
-        const { error: dbError } = await supabase.from('orders').insert([buildOrderPayload(cart, cartTotal, delivery, 'paystack', deliveryFee, user?.id, reference)]);
-        setPaying(false);
-        if (dbError) {
-          setOrderError('Payment succeeded but we could not save your order. Please contact us with your reference: ' + reference);
-          return;
-        }
-        setPaySuccess(true);
-        clearCart();
-        setStep('cart');
-        setDelivery(emptyDelivery);
-        setTimeout(() => setPaySuccess(false), 5000);
-      },
-      onClose: () => setPaying(false),
-    });
-    handler.openIframe();
   };
 
   const inputClass = 'w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
@@ -244,14 +186,7 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {paySuccess && (
-          <div className="mx-5 mt-5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-4 text-sm text-emerald-700 text-center flex items-center justify-center gap-2">
-            <Check className="w-5 h-5" />
-            Payment successful! We'll contact you shortly to confirm delivery.
-          </div>
-        )}
-
-        {cart.length === 0 && !paySuccess ? (
+        {cart.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center px-8">
             <div className="w-20 h-20 rounded-full bg-stone-100 flex items-center justify-center mb-4">
               <ShoppingBag className="w-8 h-8 text-stone-400" />
@@ -265,7 +200,7 @@ export function CartDrawer() {
               Continue shopping
             </button>
           </div>
-        ) : step === 'cart' && !paySuccess ? (
+        ) : step === 'cart' ? (
           <>
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {cart.map((item) => (
@@ -334,7 +269,7 @@ export function CartDrawer() {
               </button>
             </div>
           </>
-        ) : !paySuccess ? (
+        ) : (
           <>
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 space-y-2">
@@ -454,21 +389,6 @@ export function CartDrawer() {
               </div>
 
               <button
-                onClick={handlePaystack}
-                disabled={paying}
-                className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-stone-900 text-white rounded-full font-medium hover:bg-stone-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <CreditCard className="w-4 h-4" />
-                {paying ? 'Processing...' : `Pay ${naira(grandTotal)} with Paystack`}
-              </button>
-
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-stone-200" />
-                <span className="text-xs text-stone-400">or</span>
-                <div className="flex-1 h-px bg-stone-200" />
-              </div>
-
-              <button
                 onClick={handleWhatsAppCheckout}
                 className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-green-600 text-white rounded-full font-medium hover:bg-green-700 transition-colors"
               >
@@ -478,7 +398,7 @@ export function CartDrawer() {
               </button>
             </div>
           </>
-        ) : null}
+        )}
       </div>
     </div>
   );
