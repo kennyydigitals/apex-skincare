@@ -290,7 +290,7 @@ export default function OrderTracking({ onClose }: { onClose: () => void }) {
           {!order && !error && (
             <div className="mt-6 text-center text-sm text-stone-400">
               <p>Your order number was included in your order confirmation.</p>
-              <p className="mt-1">Can't find it? <a href="https://wa.me/2348103193454?text=Hello! I need help finding my order number." target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-700 font-medium">Chat with us on WhatsApp</a>.</p>
+              <p className="mt-1">Can't find it? <a href="https://wa.me/2349119892036?text=Hello! I need help finding my order number." target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-700 font-medium">Chat with us on WhatsApp</a>.</p>
             </div>
           )}
         </div>

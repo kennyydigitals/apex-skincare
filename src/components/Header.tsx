@@ -45,7 +45,7 @@ const ANNOUNCEMENT_MESSAGES = [
   '🕐 FREE Esthetician Consultation | Tuesday–Saturday  ·  10:00 AM – 5:00 PM',
   '🛍️ 30% off all products + free gifts on every order',
   '🕐 We are open on Sundays  ·  11:00 am – 5:00 pm',
-  '📞 Call / WhatsApp us: 08103193454',
+  '📞 Call / WhatsApp us: 09119892036',
 ];
 
 function AnnouncementBar() {
@@ -296,7 +296,7 @@ export default function Header({
                   Chat with our in-house estheticians for personalised skincare advice, product recommendations, and routine building.
                 </p>
                 <a
-                  href="https://wa.me/2348103193454?text=Hello! I'd like to speak to a skincare expert."
+                  href="https://wa.me/2349119892036?text=Hello! I'd like to speak to a skincare expert."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 w-full py-2.5 px-4 bg-green-600 text-white text-sm font-semibold rounded-xl hover:bg-green-700 transition-colors"
@@ -411,7 +411,7 @@ export default function Header({
 
       {/* WhatsApp floating button */}
       <a
-        href="https://wa.me/2348103193454"
+        href="https://wa.me/2349119892036"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"

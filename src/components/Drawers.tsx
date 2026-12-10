@@ -5,7 +5,7 @@ import { naira, products as allProducts } from '@/data';
 import { supabase } from '@/lib/supabase';
 import type { CartItem } from '@/types';
 
-const WHATSAPP_NUMBER = '2348103193454';
+const WHATSAPP_NUMBER = '2349119892036';
 const DELIVERY_FEE = 3000;
 const FREE_DELIVERY_CITY = 'onitsha';
 

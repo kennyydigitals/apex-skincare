@@ -235,18 +235,21 @@ export default function Hero({ onShopNow, onTakeQuiz }: { onShopNow: () => void;
             {(feedback.length > 0 ? feedback : [
               {
                 id: 'sample-1',
+                customer_name: null,
                 service_rating: 5,
                 app_rating: 5,
                 created_at: new Date().toISOString(),
               },
               {
                 id: 'sample-2',
+                customer_name: null,
                 service_rating: 5,
                 app_rating: 4,
                 created_at: new Date().toISOString(),
               },
               {
                 id: 'sample-3',
+                customer_name: null,
                 service_rating: 5,
                 app_rating: 5,
                 created_at: new Date().toISOString(),

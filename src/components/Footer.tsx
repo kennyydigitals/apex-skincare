@@ -62,19 +62,19 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
           <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">Help</h4>
           <ul className="space-y-2.5">
             <li><button onClick={onTrackOrder} className="text-sm text-stone-400 hover:text-white transition-colors text-left">Track your order</button></li>
-            <li><a href="https://wa.me/2348103193454?text=Hello! I'd like to know about shipping and delivery." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Shipping & delivery</a></li>
-            <li><a href="https://wa.me/2348103193454?text=Hello! I'd like to know about returns and exchanges." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Returns & exchanges</a></li>
-            <li><a href="https://wa.me/2348103193454?text=Hello! I have a question." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">FAQs</a></li>
-            <li><a href="mailto:hello@apexskincare.com" className="text-sm text-stone-400 hover:text-white transition-colors">Contact us</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! I'd like to know about shipping and delivery." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Shipping & delivery</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! I'd like to know about returns and exchanges." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Returns & exchanges</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! I have a question." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">FAQs</a></li>
+            <li><a href="mailto:apexskincare332@gmail.com" className="text-sm text-stone-400 hover:text-white transition-colors">Contact us</a></li>
           </ul>
         </div>
         <div>
           <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">About</h4>
           <ul className="space-y-2.5">
-            <li><a href="https://wa.me/2348103193454?text=Hello! I'd like to hear your story." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Our story</a></li>
-            <li><a href="https://wa.me/2348103193454?text=Hello! Tell me about your authenticity guarantee." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Authenticity guarantee</a></li>
-            <li><a href="https://wa.me/2348103193454?text=Hello! I'm interested in wholesale." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Wholesale</a></li>
-            <li><a href="https://wa.me/2348103193454?text=Hello! I'd like to partner with you." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Partner with us</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! I'd like to hear your story." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Our story</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! Tell me about your authenticity guarantee." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Authenticity guarantee</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! I'm interested in wholesale." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Wholesale</a></li>
+            <li><a href="https://wa.me/2349119892036?text=Hello! I'd like to partner with you." target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Partner with us</a></li>
             <li><a href="https://www.tiktok.com/@nedu_official4" target="_blank" rel="noopener noreferrer" className="text-sm text-stone-400 hover:text-white transition-colors">Blog</a></li>
           </ul>
         </div>
@@ -84,7 +84,7 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
             <li className="flex items-start gap-2 text-sm text-stone-400">
               <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-green-500" />
               <a
-                href="https://maps.google.com/?q=Main+Market+Onitsha+Anambra+Nigeria"
+                href="https://maps.google.com/?q=Apex+Skincare%2C+Shop+B3%2FB4+Kano+Street%2C+Main+Market%2C+Onitsha%2C+Anambra%2C+Nigeria"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-white transition-colors"
@@ -95,21 +95,21 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
             <li className="flex items-center gap-2 text-sm text-stone-400">
               <MessageCircle className="w-4 h-4 shrink-0 text-green-500" />
               <a
-                href="https://wa.me/2348103193454"
+                href="https://wa.me/2349119892036"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-white transition-colors"
               >
-                WhatsApp: 08103193454
+                WhatsApp: 09119892036
               </a>
             </li>
             <li className="flex items-center gap-2 text-sm text-stone-400">
               <Mail className="w-4 h-4 shrink-0 text-green-500" />
               <a
-                href="mailto:hello@apexskincare.com"
+                href="mailto:apexskincare332@gmail.com"
                 className="hover:text-white transition-colors"
               >
-                hello@apexskincare.com
+                apexskincare332@gmail.com
               </a>
             </li>
           </ul>

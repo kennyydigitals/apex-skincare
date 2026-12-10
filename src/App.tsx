@@ -50,7 +50,7 @@ function AppContent() {
   const [showTracking, setShowTracking] = useState(false);
   const shopRef = useRef<HTMLDivElement>(null);
 
-  const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL ?? 'admin@apexskincare.com').toLowerCase();
+  const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL ?? 'apexskincare332@gmail.com').toLowerCase();
   if (user && user.email?.toLowerCase() === adminEmail) {
     return <AdminDashboard />;
   }

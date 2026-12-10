@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/store';
 import { supabase } from '@/lib/supabase';
+import type { Product } from '@/types';
 import {
   products as catalogProducts,
   addProduct,
@@ -22,10 +23,9 @@ import {
   hydrateProductsFromSupabase,
   saveProductToSupabase,
   deleteProductFromSupabase,
-  type Product,
 } from '@/data';
 
-const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL ?? 'admin@apexskincare.com').toLowerCase();
+const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL ?? 'apexskincare332@gmail.com').toLowerCase();
 
 type OrderRow = {
   id: string;
