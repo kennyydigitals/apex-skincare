@@ -77,7 +77,7 @@ export default function ProductCard({ product }: { product: Product }) {
         </div>
 
         {/* Price */}
-        <div className="flex items-center gap-2 mb-2 sm:mb-3">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0 mb-2 sm:mb-3">
           <span className="text-sm sm:text-base font-bold text-stone-900">{naira(product.price)}</span>
           {product.originalPrice && (
             <span className="text-sm text-stone-400 line-through">{naira(product.originalPrice)}</span>

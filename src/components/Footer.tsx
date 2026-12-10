@@ -107,7 +107,7 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
               <Mail className="w-4 h-4 shrink-0 text-green-500" />
               <a
                 href="mailto:apexskincare332@gmail.com"
-                className="hover:text-white transition-colors"
+                className="min-w-0 break-all hover:text-white transition-colors"
               >
                 apexskincare332@gmail.com
               </a>
@@ -129,7 +129,7 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
 
       {/* Bottom */}
       <div className="border-t border-stone-800">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 pt-6 pb-24 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-sm flex items-center gap-2">
             <img
               src="/Black_and_White_Modern_T_Initials_Logo__3_-removebg-preview.png"
