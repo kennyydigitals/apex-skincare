@@ -14,7 +14,7 @@ interface FilterState {
 const productTypes: ProductType[] = [
   'Cleansers', 'Cleansing Oils', 'Exfoliants', 'Toners', 'Toner Pads',
   'Serums', 'Treatment Products', 'Moisturizers', 'Eye Cream', 'Sunscreen',
-  'Sheet Masks', 'Body Care', 'Lip Care',
+  'Sheet Masks', 'Body Care', 'Lip Care', 'Perfumes', 'Other',
 ];
 const skinTypes: SkinType[] = ['Oily Skin', 'Dry Skin', 'Combination Skin', 'Normal Skin', 'Sensitive Skin', 'Dull Skin'];
 const skinConcerns: SkinConcern[] = ['Anti-Aging', 'Brightening', 'Dry Skin Care', 'Large Pores', 'Acne & Blemishes', 'Hyperpigmentation', 'Eczema Prone Skin', 'Oil Control'];
@@ -35,6 +35,7 @@ export default function ProductGrid({ initialFilter }: { initialFilter: FilterSt
   const [onlyBestsellers, setOnlyBestsellers] = useState(initialFilter.type === 'bestsellers');
   const [searchQuery, setSearchQuery] = useState(initialFilter.type === 'search' ? initialFilter.value ?? '' : '');
   const [minRating, setMinRating] = useState(0);
+  const productBrands = [...new Set([...brands.map((brand) => brand.name), ...products.map((product) => product.brand)])].sort();
 
   const toggleFilter = (category: string, value: string) => {
     setActiveFilters((prev) => {
@@ -212,7 +213,7 @@ export default function ProductGrid({ initialFilter }: { initialFilter: FilterSt
                 <FilterSection title="Skin Type" category="skinType" options={skinTypes} />
                 <FilterSection title="Skin Concern" category="skinConcern" options={skinConcerns} />
                 <FilterSection title="Key Ingredients" category="ingredient" options={ingredients} />
-                <FilterSection title="Brand" category="brand" options={brands.map((b) => b.name)} />
+                <FilterSection title="Brand" category="brand" options={productBrands} />
 
                 <div className="border-b border-stone-100 pb-4 mb-4">
                   <h4 className="text-sm font-semibold text-stone-900 mb-3">Special</h4>

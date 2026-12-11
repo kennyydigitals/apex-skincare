@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="54" y1="26" x2="458" y2="489" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7F2E8"/>
+      <stop offset="1" stop-color="#DDD1BA"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="190" y1="174" x2="325" y2="357" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#405949"/>
+      <stop offset="1" stop-color="#1D3429"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="36" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="26" stroke="#B49A67" stroke-opacity=".52"/>
+  <circle cx="256" cy="248" r="119" stroke="#B49A67" stroke-opacity=".25"/>
+  <path d="M226 156h60v34h-60z" fill="#B49A67"/>
+  <path d="M235 137h42v22h-42z" fill="#334A3D"/>
+  <rect x="183" y="188" width="146" height="172" rx="24" fill="url(#bottle)" stroke="#B49A67" stroke-width="2"/>
+  <path d="M198 205h116v75c0 8-7 15-15 15h-86c-8 0-15-7-15-15z" fill="#526B58" fill-opacity=".72"/>
+  <rect x="202" y="282" width="108" height="53" rx="4" fill="#EFE7D8"/>
+  <path d="M224 300h64" stroke="#B49A67" stroke-width="1.5"/>
+  <text x="256" y="315" text-anchor="middle" fill="#334A3D" font-family="Georgia,serif" font-size="9" letter-spacing="2">APEX</text>
+  <path d="M256 236v20m-10-10h20" stroke="#D3B679" stroke-width="2" stroke-linecap="round"/>
+  <text x="256" y="394" text-anchor="middle" fill="#334A3D" font-family="Georgia,serif" font-size="21" letter-spacing="3">APEX SKINCARE</text>
+  <text x="256" y="420" text-anchor="middle" fill="#8A7957" font-family="Arial,sans-serif" font-size="10" letter-spacing="3">FRAGRANCE COLLECTION</text>
+</svg>

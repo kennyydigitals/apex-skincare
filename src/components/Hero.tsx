@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Sparkles, ArrowRight, ShieldCheck, Truck, RotateCcw, Star, Quote, MessageSquareText } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store';
+import { replaceBrokenImage } from '@/lib/productImages';
 
 type FeedbackItem = {
   id: string;
@@ -177,11 +178,13 @@ export default function Hero({ onShopNow, onTakeQuiz }: { onShopNow: () => void;
               <img
                 src="https://images.pexels.com/photos/4173450/pexels-photo-4173450.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Skincare cream"
+                onError={(event) => replaceBrokenImage(event.currentTarget)}
                 className="w-full h-48 sm:h-64 object-cover rounded-2xl shadow-lg"
               />
               <img
                 src="https://images.pexels.com/photos/15072928/pexels-photo-15072928.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Toner bottle"
+                onError={(event) => replaceBrokenImage(event.currentTarget)}
                 className="w-full h-32 sm:h-40 object-cover rounded-2xl shadow-lg"
               />
             </div>
@@ -189,11 +192,13 @@ export default function Hero({ onShopNow, onTakeQuiz }: { onShopNow: () => void;
               <img
                 src="https://images.pexels.com/photos/30968097/pexels-photo-30968097.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Serum dropper"
+                onError={(event) => replaceBrokenImage(event.currentTarget)}
                 className="w-full h-32 sm:h-40 object-cover rounded-2xl shadow-lg"
               />
               <img
                 src="https://images.pexels.com/photos/6690857/pexels-photo-6690857.jpeg?auto=compress&cs=tinysrgb&w=500"
                 alt="Face cream jar"
+                onError={(event) => replaceBrokenImage(event.currentTarget)}
                 className="w-full h-48 sm:h-64 object-cover rounded-2xl shadow-lg"
               />
             </div>

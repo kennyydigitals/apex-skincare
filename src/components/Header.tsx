@@ -17,6 +17,7 @@ import {
 import { useStore } from '@/store';
 import { brands } from '@/data';
 import type { SkinType, SkinConcern, ProductType } from '@/types';
+import { replaceBrokenImage } from '@/lib/productImages';
 
 const skinTypes: SkinType[] = [
   'Oily Skin', 'Dry Skin', 'Combination Skin', 'Normal Skin', 'Sensitive Skin', 'Dull Skin',
@@ -30,6 +31,7 @@ const skinConcerns: SkinConcern[] = [
 const productTypes: ProductType[] = [
   'Cleansers', 'Cleansing Oils', 'Exfoliants', 'Toners', 'Toner Pads',
   'Serums', 'Treatment Products', 'Moisturizers', 'Eye Cream', 'Sunscreen',
+  'Sheet Masks', 'Body Care', 'Lip Care', 'Perfumes', 'Other',
 ];
 
 const collections = [
@@ -157,6 +159,7 @@ export default function Header({
             <img
               src="/Black_and_White_Modern_T_Initials_Logo__3_-removebg-preview.png"
               alt="Apex Skincare logo"
+              onError={(event) => replaceBrokenImage(event.currentTarget)}
               className="w-9 h-9 object-contain"
             />
             <span className="text-base font-bold tracking-tight text-stone-900 group-hover:text-green-700 transition-colors leading-tight">

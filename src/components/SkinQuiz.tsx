@@ -3,6 +3,7 @@ import { X, ArrowRight, ArrowLeft, Sparkles, Check } from 'lucide-react';
 import { products, naira } from '@/data';
 import { useStore } from '@/store';
 import type { SkinType, SkinConcern } from '@/types';
+import { getProductPlaceholderImage, replaceBrokenImage } from '@/lib/productImages';
 
 const skinTypes: SkinType[] = ['Oily Skin', 'Dry Skin', 'Combination Skin', 'Normal Skin', 'Sensitive Skin', 'Dull Skin'];
 const concerns: SkinConcern[] = ['Anti-Aging', 'Brightening', 'Dry Skin Care', 'Large Pores', 'Acne & Blemishes', 'Hyperpigmentation', 'Eczema Prone Skin', 'Oil Control'];
@@ -172,7 +173,12 @@ export default function SkinQuiz({ onClose }: { onClose: () => void }) {
                   <div key={p.id} className="flex gap-3 sm:gap-4 bg-white rounded-2xl border border-stone-200 p-3 sm:p-4">
                     <div className="text-xl sm:text-2xl font-bold text-stone-300 w-6 sm:w-8 text-center pt-2 shrink-0">{i + 1}</div>
                     <button onClick={() => openProduct(p)} className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-stone-100 shrink-0">
-                      <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        onError={(event) => replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(p.type))}
+                        className="w-full h-full object-cover"
+                      />
                     </button>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs text-green-600 font-medium">{p.brand}</div>

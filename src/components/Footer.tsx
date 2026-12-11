@@ -1,5 +1,7 @@
 import { Instagram, Facebook, Mail, Phone, MapPin, Sparkles, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import { replaceBrokenImage } from '@/lib/productImages';
+import { hasOpenBeautyFactsImages } from '@/productImageOverrides';
 
 export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filter: { type: string; value: string }) => void; onTrackOrder: () => void }) {
   const [email, setEmail] = useState('');
@@ -84,7 +86,7 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
             <li className="flex items-start gap-2 text-sm text-stone-400">
               <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-green-500" />
               <a
-                href="https://maps.google.com/?q=Apex+Skincare%2C+Shop+B3%2FB4+Kano+Street%2C+Main+Market%2C+Onitsha%2C+Anambra%2C+Nigeria"
+                href="https://maps.google.com/?q=Main+Market+Onitsha+Anambra+Nigeria"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-white transition-colors"
@@ -107,7 +109,7 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
               <Mail className="w-4 h-4 shrink-0 text-green-500" />
               <a
                 href="mailto:apexskincare332@gmail.com"
-                className="min-w-0 break-all hover:text-white transition-colors"
+                className="hover:text-white transition-colors"
               >
                 apexskincare332@gmail.com
               </a>
@@ -129,17 +131,35 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
 
       {/* Bottom */}
       <div className="border-t border-stone-800">
-        <div className="max-w-7xl mx-auto px-4 pt-6 pb-24 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-sm flex items-center gap-2">
             <img
               src="/Black_and_White_Modern_T_Initials_Logo__3_-removebg-preview.png"
               alt="Apex Skincare logo"
+              onError={(event) => replaceBrokenImage(event.currentTarget)}
               className="w-8 h-8 object-contain"
             />
             <span className="text-xl font-bold text-white">apex<span className="text-green-500"> skincare</span></span>
           </div>
           <p className="text-xs text-stone-500">© 2026 Apex Skincare. All rights reserved. Buy from us, buy PEACE.</p>
         </div>
+        {hasOpenBeautyFactsImages && (
+          <p className="max-w-7xl mx-auto px-4 pb-6 text-center text-[10px] text-stone-500">
+            Some product images are sourced from{' '}
+            <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-300">
+              Open Beauty Facts contributors
+            </a>{' '}
+            are licensed under{' '}
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-300">
+              CC BY-SA 3.0
+            </a>
+            . Open Beauty Facts database content is available under the{' '}
+            <a href="https://opendatacommons.org/licenses/odbl/1.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-300">
+              ODbL 1.0
+            </a>
+            .
+          </p>
+        )}
       </div>
     </footer>
   );

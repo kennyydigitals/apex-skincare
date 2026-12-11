@@ -68,7 +68,7 @@ export default function BrandLogoCarousel({
                 <button
                   key={`${brand.name}-${page}-${i}`}
                   onClick={() => onNavigate({ type: 'brand', value: brand.name })}
-                  className="group aspect-[4/3] rounded-2xl border border-white/50 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                  className="group min-h-40 rounded-2xl border border-white/50 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                   style={{
                     background: `linear-gradient(135deg, ${bg1} 0%, ${bg2} 100%)`,
                     animation: `fadeInUp 0.4s ease ${i * 50}ms both`,
@@ -76,15 +76,29 @@ export default function BrandLogoCarousel({
                 >
                   <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
                     <span
-                      className="flex h-14 w-14 items-center justify-center rounded-full border border-white/80 text-lg font-black tracking-tight shadow-inner"
+                      className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-white/80 text-lg font-black tracking-tight shadow-inner"
                       style={{
                         background: 'rgba(255,255,255,0.35)',
                         color: badgeText,
                       }}
                     >
-                      {initials || 'BR'}
+                      <span>{initials || 'BR'}</span>
+                      {brand.image && (
+                        <img
+                          src={brand.image}
+                          alt={`${brand.name} logo`}
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full bg-white object-contain"
+                          onError={(event) => {
+                            event.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      )}
                     </span>
                     <span className="text-base font-bold text-stone-900 sm:text-lg">{brand.name}</span>
+                    <span className="text-[10px] leading-tight text-stone-600">
+                      {brand.categories?.join(' · ')}
+                    </span>
                   </div>
                 </button>
               );

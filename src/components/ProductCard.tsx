@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { Heart, Star, ShoppingBag, Eye } from 'lucide-react';
 import type { Product } from '@/types';
 import { naira } from '@/data';
 import { useStore } from '@/store';
+import { getProductPlaceholderImage, replaceBrokenImage } from '@/lib/productImages';
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isInWishlist, openProduct } = useStore();
+  const [imageFailed, setImageFailed] = useState(false);
   const wished = isInWishlist(product.id);
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -43,17 +46,33 @@ export default function ProductCard({ product }: { product: Product }) {
       </button>
 
       {/* Image */}
-      <button
-        onClick={() => openProduct(product)}
-        className="block w-full aspect-square overflow-hidden bg-stone-50"
-      >
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-        />
-      </button>
+      <div className="relative">
+        <button
+          onClick={() => openProduct(product)}
+          className="block w-full aspect-square overflow-hidden bg-stone-50"
+        >
+          <img
+            src={product.image}
+            alt={product.name}
+            onError={(event) => {
+              setImageFailed(true);
+              replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(product.type));
+            }}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          />
+        </button>
+        {!imageFailed && product.imageAttribution && (
+          <a
+            href={product.imageAttribution.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute bottom-2 left-2 z-10 rounded-md bg-white/90 px-2 py-1 text-[9px] text-stone-700 hover:text-green-700"
+          >
+            {product.imageAttribution.source} · {product.imageAttribution.license}
+          </a>
+        )}
+      </div>
 
       {/* Info */}
       <div className="p-3 sm:p-4">
@@ -77,7 +96,7 @@ export default function ProductCard({ product }: { product: Product }) {
         </div>
 
         {/* Price */}
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0 mb-2 sm:mb-3">
+        <div className="flex items-center gap-2 mb-2 sm:mb-3">
           <span className="text-sm sm:text-base font-bold text-stone-900">{naira(product.price)}</span>
           {product.originalPrice && (
             <span className="text-sm text-stone-400 line-through">{naira(product.originalPrice)}</span>

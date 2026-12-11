@@ -4,12 +4,14 @@ import { useStore } from '@/store';
 import { naira, products as allProducts } from '@/data';
 import type { Product } from '@/types';
 import ProductCard from './ProductCard';
+import { getProductPlaceholderImage, replaceBrokenImage } from '@/lib/productImages';
 
 export default function ProductModal({ product }: { product: Product }) {
   const { closeProduct, addToCart, toggleWishlist, isInWishlist, openProduct } = useStore();
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState<'description' | 'ingredients' | 'reviews'>('description');
   const [added, setAdded] = useState(false);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
 
   if (!product) return null;
 
@@ -39,7 +41,25 @@ export default function ProductModal({ product }: { product: Product }) {
           <div className="grid md:grid-cols-2 gap-0">
             {/* Image */}
             <div className="aspect-square md:aspect-auto bg-stone-50 relative max-h-[60vh] md:max-h-none">
-              <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+              <img
+                src={product.image}
+                alt={product.name}
+                onError={(event) => {
+                  setFailedImage(product.image);
+                  replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(product.type));
+                }}
+                className="w-full h-full object-cover"
+              />
+              {failedImage !== product.image && product.imageAttribution && (
+                <a
+                  href={product.imageAttribution.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute bottom-3 left-3 z-10 rounded-md bg-white/90 px-2 py-1 text-[10px] text-stone-700 hover:text-green-700"
+                >
+                  {product.imageAttribution.source} · {product.imageAttribution.license}
+                </a>
+              )}
               <div className="absolute top-4 left-4 flex flex-col gap-1.5">
                 {product.isNew && <span className="px-2.5 py-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full uppercase">New</span>}
                 {product.isBestseller && <span className="px-2.5 py-1 bg-yellow-500 text-white text-[10px] font-bold rounded-full uppercase">Bestseller</span>}
@@ -64,7 +84,7 @@ export default function ProductModal({ product }: { product: Product }) {
                 <span className="text-sm text-stone-400">({product.reviewCount} reviews)</span>
               </div>
 
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-4">
+              <div className="flex items-center gap-3 mt-4">
                 <span className="text-3xl font-bold text-stone-900">{naira(product.price)}</span>
                 {product.originalPrice && (
                   <span className="text-lg text-stone-400 line-through">{naira(product.originalPrice)}</span>

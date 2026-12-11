@@ -11,7 +11,9 @@ export type ProductType =
   | 'Sunscreen'
   | 'Sheet Masks'
   | 'Body Care'
-  | 'Lip Care';
+  | 'Lip Care'
+  | 'Perfumes'
+  | 'Other';
 
 export type SkinType =
   | 'Oily Skin'
@@ -69,11 +71,13 @@ export interface Review {
 export interface Product {
   id: string;
   name: string;
+  barcode?: string;
   brand: string;
   type: ProductType;
   price: number;
   originalPrice?: number;
   image: string;
+  imageAttribution?: ProductImageAttribution;
   gallery?: string[];
   description: string;
   keyIngredients: string[];
@@ -90,6 +94,13 @@ export interface Product {
   stock: number;
 }
 
+export interface ProductImageAttribution {
+  source: string;
+  sourceUrl: string;
+  license: string;
+  licenseUrl: string;
+}
+
 export interface CartItem {
   product: Product;
   quantity: number;
@@ -99,4 +110,5 @@ export interface Brand {
   name: string;
   country: string;
   image?: string;
+  categories?: ProductType[];
 }

@@ -4,6 +4,7 @@ import { useStore } from '@/store';
 import { naira, products as allProducts } from '@/data';
 import { supabase } from '@/lib/supabase';
 import type { CartItem } from '@/types';
+import { getProductPlaceholderImage, replaceBrokenImage } from '@/lib/productImages';
 
 const WHATSAPP_NUMBER = '2349119892036';
 const DELIVERY_FEE = 3000;
@@ -209,7 +210,12 @@ export function CartDrawer() {
                     onClick={() => { openProduct(item.product); handleClose(); }}
                     className="w-20 h-20 rounded-xl overflow-hidden bg-stone-100 shrink-0"
                   >
-                    <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
+                    <img
+                      src={item.product.image}
+                      alt={item.product.name}
+                      onError={(event) => replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(item.product.type))}
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                   <div className="flex-1 min-w-0">
                     <div className="text-xs text-green-600 font-medium">{item.product.brand}</div>
@@ -440,7 +446,12 @@ export function WishlistDrawer({ onNavigate }: { onNavigate: (filter: { type: st
             {items.map((product) => (
               <div key={product.id} className="flex gap-3">
                 <div className="w-20 h-20 rounded-xl overflow-hidden bg-stone-100 shrink-0">
-                  <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    onError={(event) => replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(product.type))}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs text-green-600 font-medium">{product.brand}</div>

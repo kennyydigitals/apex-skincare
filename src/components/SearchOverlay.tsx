@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { X, Search, TrendingUp } from 'lucide-react';
 import { useStore } from '@/store';
 import { products, naira } from '@/data';
+import { getProductPlaceholderImage, replaceBrokenImage } from '@/lib/productImages';
 
 const trending = ['Niacinamide', 'Snail Mucin', 'Sunscreen', 'Vitamin C', 'Acne', 'Retinol'];
 
@@ -104,18 +105,34 @@ export default function SearchOverlay({ onNavigate }: { onNavigate: (filter: { t
                     View all {results.length} result{results.length !== 1 ? 's' : ''} for "{localQuery}" →
                   </button>
                   {results.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => { openProduct(p); handleClose(); }}
-                    className="flex items-center gap-4 w-full p-3 rounded-xl hover:bg-stone-50 transition-colors text-left"
-                  >
-                    <img src={p.image} alt={p.name} className="w-14 h-14 rounded-lg object-cover bg-stone-100" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-green-600 font-medium">{p.brand}</div>
-                      <div className="text-sm font-medium text-stone-900 line-clamp-1">{p.name}</div>
+                    <div key={p.id} className="rounded-xl hover:bg-stone-50 transition-colors">
+                      <button
+                        onClick={() => { openProduct(p); handleClose(); }}
+                        className="flex items-center gap-4 w-full p-3 text-left"
+                      >
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          onError={(event) => replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(p.type))}
+                          className="w-14 h-14 rounded-lg object-cover bg-stone-100"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs text-green-600 font-medium">{p.brand}</div>
+                          <div className="text-sm font-medium text-stone-900 line-clamp-1">{p.name}</div>
+                        </div>
+                        <span className="text-sm font-bold text-stone-900">{naira(p.price)}</span>
+                      </button>
+                      {p.imageAttribution && (
+                        <a
+                          href={p.imageAttribution.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ml-[4.75rem] mb-2 inline-block text-[10px] text-stone-500 underline hover:text-green-700"
+                        >
+                          {p.imageAttribution.source} · {p.imageAttribution.license}
+                        </a>
+                      )}
                     </div>
-                    <span className="text-sm font-bold text-stone-900">{naira(p.price)}</span>
-                  </button>
                   ))}
                 </>
               )}
