@@ -6,6 +6,132 @@ export interface ProductImageOverride {
 }
 
 export const productImageOverrides: Record<string, ProductImageOverride> = {
+  "requested-bioderma-sensibio-h2o-micellar-water-500ml": {
+    "image": "/images/products/requested-bioderma-sensibio-h2o-micellar-water-500ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/3401345935571",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-cerave-daily-moisturizing-lotion-473ml": {
+    "image": "/images/products/requested-cerave-daily-moisturizing-lotion-473ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/3606000537743",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-cerave-foaming-facial-cleanser-473ml": {
+    "image": "/images/products/requested-cerave-foaming-facial-cleanser-473ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/3606000537750",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-cerave-hydrating-facial-cleanser-473ml": {
+    "image": "/images/products/requested-cerave-hydrating-facial-cleanser-473ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/3606000537675",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-cosrx-low-ph-good-morning-gel-cleanser-150ml": {
+    "image": "/images/products/requested-cosrx-low-ph-good-morning-gel-cleanser-150ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/8809416470511",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-dove-deep-moisture-body-wash-500ml": {
+    "image": "/images/products/requested-dove-deep-moisture-body-wash-500ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/8901030873218",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-eucerin-roughness-relief-lotion-500ml": {
+    "image": "/images/products/requested-eucerin-roughness-relief-lotion-500ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/0072140024611",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-la-roche-posay-lipikar-balm-ap-m-400ml": {
+    "image": "/images/products/requested-la-roche-posay-lipikar-balm-ap-m-400ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/3337875930338",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-lubriderm-daily-moisture-lotion": {
+    "image": "/images/products/requested-lubriderm-daily-moisture-lotion.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/0052800488267",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-neutrogena-oil-free-acne-wash-twin-pack": {
+    "image": "/images/products/requested-neutrogena-oil-free-acne-wash-twin-pack.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/0887777111111",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-the-ordinary-hyaluronic-acid-2-b5-30ml": {
+    "image": "/images/products/requested-the-ordinary-hyaluronic-acid-2-b5-30ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/0769915190199",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-vaseline-gluta-hya-dewy-radiance-lotion-200ml": {
+    "image": "/images/products/requested-vaseline-gluta-hya-dewy-radiance-lotion-200ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/9300830092116",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-vaseline-healthy-bright-daily-brightening-lotion-400ml": {
+    "image": "/images/products/requested-vaseline-healthy-bright-daily-brightening-lotion-400ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/8909106067318",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "requested-vaseline-intensive-care-essential-healing-lotion-400ml": {
+    "image": "/images/products/requested-vaseline-intensive-care-essential-healing-lotion-400ml.jpg",
+    "attribution": {
+      "source": "Open Beauty Facts contributors",
+      "sourceUrl": "https://world.openbeautyfacts.org/product/0305210143012",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
   "storepro-2443": {
     "image": "https://images.openbeautyfacts.org/images/products/333/787/593/0239/front_fr.3.400.jpg",
     "attribution": {

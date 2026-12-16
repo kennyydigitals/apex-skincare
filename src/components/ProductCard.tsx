@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Heart, Star, ShoppingBag, Eye } from 'lucide-react';
 import type { Product } from '@/types';
 import { naira } from '@/data';
@@ -7,7 +6,6 @@ import { getProductPlaceholderImage, replaceBrokenImage } from '@/lib/productIma
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isInWishlist, openProduct } = useStore();
-  const [imageFailed, setImageFailed] = useState(false);
   const wished = isInWishlist(product.id);
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -55,23 +53,12 @@ export default function ProductCard({ product }: { product: Product }) {
             src={product.image}
             alt={product.name}
             onError={(event) => {
-              setImageFailed(true);
               replaceBrokenImage(event.currentTarget, getProductPlaceholderImage(product.type));
             }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
           />
         </button>
-        {!imageFailed && product.imageAttribution && (
-          <a
-            href={product.imageAttribution.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="absolute bottom-2 left-2 z-10 rounded-md bg-white/90 px-2 py-1 text-[9px] text-stone-700 hover:text-green-700"
-          >
-            {product.imageAttribution.source} · {product.imageAttribution.license}
-          </a>
-        )}
       </div>
 
       {/* Info */}

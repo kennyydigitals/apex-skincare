@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { SlidersHorizontal, X, Star, Search } from 'lucide-react';
-import { products, brands } from '@/data';
+import { brands } from '@/data';
 import ProductCard from './ProductCard';
-import type { ProductType, SkinType, SkinConcern, Ingredient } from '@/types';
+import type { Product, ProductType, SkinType, SkinConcern, Ingredient } from '@/types';
 
 type SortOption = 'featured' | 'price-low' | 'price-high' | 'rating' | 'newest';
 
@@ -20,7 +20,7 @@ const skinTypes: SkinType[] = ['Oily Skin', 'Dry Skin', 'Combination Skin', 'Nor
 const skinConcerns: SkinConcern[] = ['Anti-Aging', 'Brightening', 'Dry Skin Care', 'Large Pores', 'Acne & Blemishes', 'Hyperpigmentation', 'Eczema Prone Skin', 'Oil Control'];
 const ingredients: Ingredient[] = ['Niacinamide', 'Vitamin C', 'Hyaluronic Acid', 'Retinol', 'Salicylic Acid', 'Ceramide', 'Snail Mucin', 'Tea Tree', 'Kojic Acid', 'Glycolic Acid'];
 
-export default function ProductGrid({ initialFilter }: { initialFilter: FilterState }) {
+export default function ProductGrid({ products, initialFilter }: { products: Product[]; initialFilter: FilterState }) {
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [showFilters, setShowFilters] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Record<string, Set<string>>>({
@@ -100,7 +100,7 @@ export default function ProductGrid({ initialFilter }: { initialFilter: FilterSt
         break;
     }
     return result;
-  }, [activeFilters, onlyOnSale, onlyNew, onlyBestsellers, minRating, sortBy, searchQuery]);
+  }, [products, activeFilters, onlyOnSale, onlyNew, onlyBestsellers, minRating, sortBy, searchQuery]);
 
   const activeCount =
     activeFilters.productType.size +

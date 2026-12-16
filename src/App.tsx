@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { StoreProvider, useStore } from '@/store';
 import Header from '@/components/Header';
@@ -15,7 +15,8 @@ import OrderTracking from '@/components/OrderTracking';
 import AuthModal from '@/components/AuthModal';
 import AccountDrawer from '@/components/AccountDrawer';
 import AdminDashboard from '@/components/AdminDashboard';
-import { naira } from '@/data';
+import { hydrateProductsFromSupabase, naira, products as initialProducts } from '@/data';
+import type { Product } from '@/types';
 
 function FloatingCartButton() {
   const { cartCount, cartTotal, openCart } = useStore();
@@ -44,13 +45,33 @@ function FloatingCartButton() {
 }
 
 function AppContent() {
-  const { selectedProduct, closeProduct, user } = useStore();
+  const { selectedProduct, user } = useStore();
   const [filter, setFilter] = useState<{ type?: string; value?: string }>({});
   const [showQuiz, setShowQuiz] = useState(false);
   const [showTracking, setShowTracking] = useState(false);
+  const [catalog, setCatalog] = useState<Product[]>(initialProducts);
   const shopRef = useRef<HTMLDivElement>(null);
-
   const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL ?? 'apexskincare332@gmail.com').toLowerCase();
+
+  useEffect(() => {
+    if (user?.email?.toLowerCase() === adminEmail) return;
+
+    let active = true;
+    hydrateProductsFromSupabase()
+      .then((loadedProducts) => {
+        if (active) {
+          setCatalog(loadedProducts);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the product catalog from Supabase:', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [adminEmail, user?.email]);
+
   if (user && user.email?.toLowerCase() === adminEmail) {
     return <AdminDashboard />;
   }
@@ -76,7 +97,7 @@ function AppContent() {
       />
       <CategoryStrip onNavigate={handleNavigate} />
       <div ref={shopRef}>
-        <ProductGrid initialFilter={filter} key={JSON.stringify(filter)} />
+        <ProductGrid products={catalog} initialFilter={filter} key={JSON.stringify(filter)} />
       </div>
       <BrandLogoCarousel onNavigate={handleNavigate} />
       <Footer onNavigate={handleNavigate} onTrackOrder={handleOpenTracking} />

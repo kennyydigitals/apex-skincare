@@ -11,10 +11,15 @@ import {
   Trash2,
   Users,
   Plus,
+  Pencil,
+  Save,
   Upload,
+  Download,
+  X,
 } from 'lucide-react';
 import { useStore } from '@/store';
 import { supabase } from '@/lib/supabase';
+import { getProductPlaceholderImage } from '@/lib/productImages';
 import type { Product } from '@/types';
 import {
   products as catalogProducts,
@@ -23,6 +28,9 @@ import {
   hydrateProductsFromSupabase,
   saveProductToSupabase,
   deleteProductFromSupabase,
+  updateProductInSupabase,
+  uploadProductImage,
+  setProducts as setCatalogProducts,
 } from '@/data';
 
 const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL ?? 'apexskincare332@gmail.com').toLowerCase();
@@ -52,6 +60,34 @@ type ProfileRow = {
   email: string | null;
   created_at: string;
 };
+
+type ProductEditForm = {
+  name: string;
+  brand: string;
+  type: Product['type'];
+  price: string;
+  stock: string;
+  image: string;
+  description: string;
+};
+
+const PRODUCT_TYPES: Product['type'][] = [
+  'Cleansers',
+  'Cleansing Oils',
+  'Exfoliants',
+  'Toners',
+  'Toner Pads',
+  'Serums',
+  'Treatment Products',
+  'Moisturizers',
+  'Eye Cream',
+  'Sunscreen',
+  'Sheet Masks',
+  'Body Care',
+  'Lip Care',
+  'Perfumes',
+  'Other',
+];
 
 function formatNaira(value: number) {
   return '₦' + (value / 100).toLocaleString('en-NG');
@@ -137,21 +173,33 @@ function parsePrice(value: unknown): number {
   return 0;
 }
 
-function parseSpreadsheetProduct(row: Record<string, unknown>, index: number): Product | null {
+function productIdentity(brand: string, name: string) {
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  return `${normalize(brand)}:${normalize(name)}`;
+}
+
+function parseSpreadsheetProduct(row: Record<string, unknown>): Product | null {
   const name = String(findField(row, ['name', 'productname', 'product_name', 'title']) ?? '').trim();
   if (!name) return null;
 
   const brand = String(findField(row, ['brand', 'brandname']) ?? 'Apex Care').trim() || 'Apex Care';
-  const price = parsePrice(findField(row, ['price', 'priceinngn', 'amount', 'sellingprice', 'unitprice']));
+  const price = parsePrice(findField(row, ['price', 'priceinngn', 'pricengn', 'amount', 'sellingprice', 'unitprice']));
   const stock = Number(findField(row, ['stock', 'inventory', 'quantity', 'availablestock']) ?? 0) || 0;
+  const type = normalizeProductType(findField(row, ['type', 'category', 'producttype']));
+  const barcode = String(findField(row, ['barcode', 'ean', 'upc', 'gtin']) ?? '').trim();
+  const suppliedId = String(findField(row, ['id', 'productid', 'product_id', 'sku']) ?? '').trim();
+  const stableId = barcode
+    ? `barcode-${barcode.replace(/[^a-zA-Z0-9_-]/g, '-')}`
+    : `spreadsheet-${`${brand}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
   return {
-    id: `spreadsheet-${Date.now()}-${index}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    id: suppliedId || stableId,
     name,
+    barcode: barcode || undefined,
     brand,
-    type: normalizeProductType(findField(row, ['type', 'category', 'producttype'])),
-    price,
-    image: String(findField(row, ['image', 'imageurl', 'image_url', 'photo']) ?? 'https://images.pexels.com/photos/3737536/pexels-photo-3737536.jpeg?auto=compress&cs=tinysrgb&w=800').trim() || 'https://images.pexels.com/photos/3737536/pexels-photo-3737536.jpeg?auto=compress&cs=tinysrgb&w=800',
+    type,
+    price: price * 100,
+    image: String(findField(row, ['image', 'imageurl', 'image_url', 'photo']) ?? getProductPlaceholderImage(type)).trim() || getProductPlaceholderImage(type),
     description: String(findField(row, ['description', 'details', 'summary']) ?? `${brand} ${name}`).trim() || `${brand} ${name}`,
     keyIngredients: parseList(findField(row, ['keyingredients', 'key_ingredients', 'ingredients', 'ingredientlist'])),
     skinTypes: parseList(findField(row, ['skintypes', 'skin_types', 'skintype'])).map((entry) => entry as Product['skinTypes'][number]),
@@ -172,6 +220,13 @@ export default function AdminDashboard() {
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [products, setProducts] = useState<Product[]>(catalogProducts);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [productEditForm, setProductEditForm] = useState<ProductEditForm | null>(null);
+  const [newProductImageFile, setNewProductImageFile] = useState<File | null>(null);
+  const [productEditImageFile, setProductEditImageFile] = useState<File | null>(null);
+  const [savingNewProduct, setSavingNewProduct] = useState(false);
+  const [savingProductId, setSavingProductId] = useState<string | null>(null);
+  const [productError, setProductError] = useState('');
   const [loading, setLoading] = useState(true);
   const [importingSpreadsheet, setImportingSpreadsheet] = useState(false);
   const [importError, setImportError] = useState('');
@@ -182,7 +237,7 @@ export default function AdminDashboard() {
     type: 'Serums' as Product['type'],
     price: '0',
     stock: '0',
-    image: 'https://images.pexels.com/photos/3737536/pexels-photo-3737536.jpeg?auto=compress&cs=tinysrgb&w=800',
+    image: getProductPlaceholderImage('Serums'),
     description: '',
   });
 
@@ -191,13 +246,15 @@ export default function AdminDashboard() {
 
     if (!newProduct.name.trim() || !newProduct.brand.trim()) return;
 
+    setProductError('');
+    setSavingNewProduct(true);
     const product: Product = {
       id: `admin-${Date.now()}`,
       name: newProduct.name.trim(),
       brand: newProduct.brand.trim(),
       type: newProduct.type,
       price: Number(newProduct.price) * 100,
-      image: newProduct.image || 'https://images.pexels.com/photos/3737536/pexels-photo-3737536.jpeg?auto=compress&cs=tinysrgb&w=800',
+      image: newProduct.image || getProductPlaceholderImage(newProduct.type),
       description: newProduct.description || 'Freshly added by the admin team.',
       keyIngredients: ['Niacinamide'],
       skinTypes: ['Normal Skin'],
@@ -212,20 +269,27 @@ export default function AdminDashboard() {
     };
 
     try {
-      const saved = await saveProductToSupabase(product);
+      const image = newProductImageFile
+        ? await uploadProductImage(newProductImageFile, product.id)
+        : product.image;
+      const saved = await saveProductToSupabase({ ...product, image });
       addProduct(saved);
       setProducts((current) => [saved, ...current]);
+      setNewProductImageFile(null);
       setNewProduct({
         name: '',
         brand: '',
         type: 'Serums',
         price: '0',
         stock: '0',
-        image: 'https://images.pexels.com/photos/3737536/pexels-photo-3737536.jpeg?auto=compress&cs=tinysrgb&w=800',
+        image: getProductPlaceholderImage('Serums'),
         description: '',
       });
     } catch (error) {
       console.error('Failed to save product:', error);
+      setProductError(error instanceof Error ? error.message : 'Could not save product.');
+    } finally {
+      setSavingNewProduct(false);
     }
   };
 
@@ -237,6 +301,102 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error('Failed to delete product:', error);
     }
+  };
+
+  const handleEditProduct = (product: Product) => {
+    setProductError('');
+    setProductEditImageFile(null);
+    setEditingProductId(product.id);
+    setProductEditForm({
+      name: product.name,
+      brand: product.brand,
+      type: product.type,
+      price: String(product.price / 100),
+      stock: String(product.stock),
+      image: product.image,
+      description: product.description,
+    });
+  };
+
+  const handleUpdateProduct = async (event: React.FormEvent, product: Product) => {
+    event.preventDefault();
+    if (!productEditForm) return;
+
+    const price = Number(productEditForm.price);
+    const stock = Number(productEditForm.stock);
+    if (
+      !productEditForm.name.trim() ||
+      !productEditForm.brand.trim() ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      !Number.isInteger(stock) ||
+      stock < 0
+    ) {
+      setProductError('Enter a product name, brand, valid price, and whole-number stock quantity.');
+      return;
+    }
+
+    setProductError('');
+    setSavingProductId(product.id);
+    try {
+      const image = productEditImageFile
+        ? await uploadProductImage(productEditImageFile, product.id)
+        : productEditForm.image.trim();
+      const updatedProduct = await updateProductInSupabase({
+        ...product,
+        name: productEditForm.name.trim(),
+        brand: productEditForm.brand.trim(),
+        type: productEditForm.type,
+        price: Math.round(price * 100),
+        stock,
+        image,
+        description: productEditForm.description.trim(),
+      });
+      setProducts((current) =>
+        current.map((item) => item.id === updatedProduct.id ? updatedProduct : item)
+      );
+      setEditingProductId(null);
+      setProductEditForm(null);
+      setProductEditImageFile(null);
+    } catch (error) {
+      console.error('Failed to update product:', error);
+      setProductError(error instanceof Error ? error.message : 'Could not update product.');
+    } finally {
+      setSavingProductId(null);
+    }
+  };
+
+  const handleExportProducts = () => {
+    const rows = products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      barcode: product.barcode ?? '',
+      brand: product.brand,
+      type: product.type,
+      price_ngn: product.price / 100,
+      original_price_ngn: product.originalPrice ? product.originalPrice / 100 : '',
+      stock: product.stock,
+      image_url: product.image,
+      image_credit: product.imageAttribution?.source ?? '',
+      image_source_url: product.imageAttribution?.sourceUrl ?? '',
+      image_license: product.imageAttribution?.license ?? '',
+      image_license_url: product.imageAttribution?.licenseUrl ?? '',
+      description: product.description,
+      size: product.size ?? '',
+      key_ingredients: product.keyIngredients.join(', '),
+      skin_types: product.skinTypes.join(', '),
+      skin_concerns: product.skinConcerns.join(', '),
+      ingredients: product.ingredients.join(', '),
+      collections: product.collections.join(', '),
+      rating: product.rating,
+      review_count: product.reviewCount,
+      is_new: product.isNew ?? false,
+      is_bestseller: product.isBestseller ?? false,
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Products');
+    XLSX.writeFile(workbook, `apex-products-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const handleSpreadsheetImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -255,9 +415,20 @@ export default function AdminDashboard() {
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[firstSheetName], { defval: '' });
       if (!rows.length) throw new Error('No rows were found in the uploaded spreadsheet.');
 
-      const importedItems = rows
-        .map((row, index) => parseSpreadsheetProduct(row, index))
+      const parsedItems = rows
+        .map((row) => parseSpreadsheetProduct(row))
         .filter((entry): entry is Product => Boolean(entry));
+
+      const existingByIdentity = new Map(
+        products.map((product) => [productIdentity(product.brand, product.name), product])
+      );
+      const importedById = new Map<string, Product>();
+      for (const product of parsedItems) {
+        const existing = existingByIdentity.get(productIdentity(product.brand, product.name));
+        const productToSave = existing ? { ...product, id: existing.id } : product;
+        importedById.set(productToSave.id, productToSave);
+      }
+      const importedItems = [...importedById.values()];
 
       if (!importedItems.length) {
         throw new Error('No valid products were found. Use columns like name, brand, price, stock, and type.');
@@ -269,7 +440,10 @@ export default function AdminDashboard() {
         savedProducts.push(savedProduct);
       }
 
-      setProducts((current) => [...savedProducts, ...current]);
+      const importedIds = new Set(savedProducts.map((product) => product.id));
+      const catalog = [...savedProducts, ...catalogProducts.filter((product) => !importedIds.has(product.id))];
+      setCatalogProducts(catalog);
+      setProducts(catalog);
       setImportSuccess(`${savedProducts.length} product${savedProducts.length > 1 ? 's were' : ' was'} imported successfully.`);
     } catch (error) {
       console.error('Spreadsheet import failed:', error);
@@ -405,6 +579,10 @@ export default function AdminDashboard() {
                   )}
                 </div>
 
+                {productError && (
+                  <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{productError}</p>
+                )}
+
                 <form onSubmit={handleAddProduct} className="grid gap-4 md:grid-cols-2">
                   <label className="md:col-span-1">
                     <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500">Product name</span>
@@ -465,15 +643,14 @@ export default function AdminDashboard() {
                     />
                   </label>
 
-                  <label className="md:col-span-1">
-                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500">Image URL</span>
-                    <input
+                  <div className="md:col-span-1">
+                    <ProductImageField
                       value={newProduct.image}
-                      onChange={(event) => setNewProduct((current) => ({ ...current, image: event.target.value }))}
-                      className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm text-stone-900 outline-none transition focus:border-green-500"
-                      placeholder="https://..."
+                      file={newProductImageFile}
+                      onValueChange={(image) => setNewProduct((current) => ({ ...current, image }))}
+                      onFileChange={setNewProductImageFile}
                     />
-                  </label>
+                  </div>
 
                   <label className="md:col-span-2">
                     <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500">Description</span>
@@ -488,10 +665,11 @@ export default function AdminDashboard() {
                   <div className="md:col-span-2 flex justify-end">
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 rounded-full bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                      disabled={savingNewProduct}
+                      className="inline-flex items-center gap-2 rounded-full bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-60"
                     >
-                      <Plus className="h-4 w-4" />
-                      Add product
+                      {savingNewProduct ? <Upload className="h-4 w-4 animate-pulse" /> : <Plus className="h-4 w-4" />}
+                      {savingNewProduct ? 'Saving product...' : 'Add product'}
                     </button>
                   </div>
                 </form>
@@ -533,11 +711,26 @@ export default function AdminDashboard() {
             <section className="mt-8 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-lg font-bold text-stone-900">Products in catalog</h3>
-                <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-green-700">
-                  <ArrowUpRight className="h-3 w-3" />
-                  {products.length} items
-                </span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleExportProducts}
+                    disabled={products.length === 0}
+                    className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 transition hover:border-green-300 hover:text-green-700 disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download XLSX
+                  </button>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-green-700">
+                    <ArrowUpRight className="h-3 w-3" />
+                    {products.length} items
+                  </span>
+                </div>
               </div>
+
+              {productError && (
+                <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{productError}</p>
+              )}
 
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {products.length === 0 ? (
@@ -545,24 +738,132 @@ export default function AdminDashboard() {
                 ) : (
                   products.map((product) => (
                     <div key={product.id} className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <p className="font-semibold text-stone-900">{product.name}</p>
-                          <p className="mt-1 text-xs text-stone-500">{product.brand} · {product.type}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveProduct(product.id)}
-                          className="rounded-full border border-stone-200 bg-white p-2 text-stone-500 transition hover:border-red-200 hover:text-red-600"
-                          aria-label={`Remove ${product.name}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-xs text-stone-500">
-                        <span>₦{(product.price / 100).toLocaleString('en-NG')}</span>
-                        <span>{product.stock} in stock</span>
-                      </div>
+                      {editingProductId === product.id && productEditForm ? (
+                        <form onSubmit={(event) => handleUpdateProduct(event, product)} className="space-y-3">
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-stone-500">Product name</span>
+                            <input
+                              required
+                              value={productEditForm.name}
+                              onChange={(event) => setProductEditForm((current) => current && ({ ...current, name: event.target.value }))}
+                              className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-500"
+                            />
+                          </label>
+                          <div className="grid grid-cols-2 gap-3">
+                            <label>
+                              <span className="mb-1 block text-xs font-semibold text-stone-500">Brand</span>
+                              <input
+                                required
+                                value={productEditForm.brand}
+                                onChange={(event) => setProductEditForm((current) => current && ({ ...current, brand: event.target.value }))}
+                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-500"
+                              />
+                            </label>
+                            <label>
+                              <span className="mb-1 block text-xs font-semibold text-stone-500">Type</span>
+                              <select
+                                value={productEditForm.type}
+                                onChange={(event) => setProductEditForm((current) => current && ({ ...current, type: event.target.value as Product['type'] }))}
+                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-500"
+                              >
+                                {PRODUCT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                              </select>
+                            </label>
+                            <label>
+                              <span className="mb-1 block text-xs font-semibold text-stone-500">Price (₦)</span>
+                              <input
+                                required
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={productEditForm.price}
+                                onChange={(event) => setProductEditForm((current) => current && ({ ...current, price: event.target.value }))}
+                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-500"
+                              />
+                            </label>
+                            <label>
+                              <span className="mb-1 block text-xs font-semibold text-stone-500">Stock</span>
+                              <input
+                                required
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={productEditForm.stock}
+                                onChange={(event) => setProductEditForm((current) => current && ({ ...current, stock: event.target.value }))}
+                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-500"
+                              />
+                            </label>
+                          </div>
+                          <ProductImageField
+                            value={productEditForm.image}
+                            file={productEditImageFile}
+                            onValueChange={(image) => setProductEditForm((current) => current && ({ ...current, image }))}
+                            onFileChange={setProductEditImageFile}
+                          />
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-stone-500">Description</span>
+                            <textarea
+                              value={productEditForm.description}
+                              onChange={(event) => setProductEditForm((current) => current && ({ ...current, description: event.target.value }))}
+                              className="min-h-[72px] w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-green-500"
+                            />
+                          </label>
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingProductId(null);
+                                setProductEditForm(null);
+                                setProductEditImageFile(null);
+                                setProductError('');
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={savingProductId === product.id}
+                              className="inline-flex items-center gap-1 rounded-full bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+                            >
+                              <Save className="h-3.5 w-3.5" />
+                              {savingProductId === product.id ? 'Saving...' : 'Save'}
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1">
+                              <p className="font-semibold text-stone-900">{product.name}</p>
+                              <p className="mt-1 text-xs text-stone-500">{product.brand} · {product.type}</p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleEditProduct(product)}
+                                className="rounded-full border border-stone-200 bg-white p-2 text-stone-500 transition hover:border-green-200 hover:text-green-700"
+                                aria-label={`Edit ${product.name}`}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveProduct(product.id)}
+                                className="rounded-full border border-stone-200 bg-white p-2 text-stone-500 transition hover:border-red-200 hover:text-red-600"
+                                aria-label={`Remove ${product.name}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between text-xs text-stone-500">
+                            <span>{formatNaira(product.price)}</span>
+                            <span>{product.stock} in stock</span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   ))
                 )}
@@ -607,6 +908,67 @@ function StatCard({ label, value, icon }: { label: string; value: string; icon: 
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-green-600">{icon}</div>
       </div>
       <p className="mt-4 text-2xl font-bold text-stone-900">{value}</p>
+    </div>
+  );
+}
+
+function ProductImageField({
+  value,
+  file,
+  onValueChange,
+  onFileChange,
+}: {
+  value: string;
+  file: File | null;
+  onValueChange: (value: string) => void;
+  onFileChange: (file: File | null) => void;
+}) {
+  const [previewUrl, setPreviewUrl] = useState(value);
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(value);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file, value]);
+
+  return (
+    <div className="space-y-2">
+      <span className="block text-xs font-semibold uppercase tracking-wide text-stone-500">Product image</span>
+      <div className="flex items-center gap-3">
+        <img
+          src={previewUrl}
+          alt="Product image preview"
+          className="h-16 w-16 rounded-lg border border-stone-200 bg-white object-cover"
+        />
+        <div>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:border-green-300 hover:text-green-700">
+            <Upload className="h-3.5 w-3.5" />
+            {file ? 'Choose another image' : 'Choose image'}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+            />
+          </label>
+          <p className="mt-1 text-[11px] text-stone-500">JPG, PNG, or WEBP · max 5 MB</p>
+        </div>
+      </div>
+      <input
+        value={value}
+        onChange={(event) => {
+          onValueChange(event.target.value);
+          if (file) onFileChange(null);
+        }}
+        className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm text-stone-900 outline-none transition focus:border-green-500"
+        placeholder="Or paste an image URL"
+        aria-label="Product image URL"
+      />
     </div>
   );
 }

@@ -122,16 +122,6 @@ export default function SearchOverlay({ onNavigate }: { onNavigate: (filter: { t
                         </div>
                         <span className="text-sm font-bold text-stone-900">{naira(p.price)}</span>
                       </button>
-                      {p.imageAttribution && (
-                        <a
-                          href={p.imageAttribution.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="ml-[4.75rem] mb-2 inline-block text-[10px] text-stone-500 underline hover:text-green-700"
-                        >
-                          {p.imageAttribution.source} · {p.imageAttribution.license}
-                        </a>
-                      )}
                     </div>
                   ))}
                 </>

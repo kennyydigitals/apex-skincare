@@ -145,19 +145,9 @@ export default function Footer({ onNavigate, onTrackOrder }: { onNavigate: (filt
         </div>
         {hasOpenBeautyFactsImages && (
           <p className="max-w-7xl mx-auto px-4 pb-6 text-center text-[10px] text-stone-500">
-            Some product images are sourced from{' '}
-            <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-300">
-              Open Beauty Facts contributors
-            </a>{' '}
-            are licensed under{' '}
-            <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-300">
-              CC BY-SA 3.0
-            </a>
-            . Open Beauty Facts database content is available under the{' '}
-            <a href="https://opendatacommons.org/licenses/odbl/1.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-300">
-              ODbL 1.0
-            </a>
-            .
+            Some product images are sourced from Open Beauty Facts contributors and licensed under CC BY-SA 3.0
+            (https://creativecommons.org/licenses/by-sa/3.0/). Open Beauty Facts database content is available under
+            ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1.0/).
           </p>
         )}
       </div>

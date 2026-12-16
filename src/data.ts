@@ -6,7 +6,7 @@ import { productImageOverrides } from '@/productImageOverrides';
 export const brands: Brand[] = [
   { name: 'Acwell', country: 'South Korea', image: 'https://images.pexels.com/photos/6621339/pexels-photo-6621339.jpeg?auto=compress&cs=tinysrgb&w=800' },
   { name: 'Anua', country: 'South Korea', image: 'https://images.pexels.com/photos/3762451/pexels-photo-3762451.jpeg?auto=compress&cs=tinysrgb&w=800' },
-  { name: 'Beauty of Joseon', country: 'South Korea', image: 'https://images.pexels.com/photos/3737536/pexels-photo-3737536.jpeg?auto=compress&cs=tinysrgb&w=800' },
+  { name: 'Beauty of Joseon', country: 'South Korea' },
   { name: 'COSRX', country: 'South Korea', image: 'https://images.pexels.com/photos/3993449/pexels-photo-3993449.jpeg?auto=compress&cs=tinysrgb&w=800' },
   { name: 'CeraVe', country: 'USA', image: 'https://images.pexels.com/photos/4465831/pexels-photo-4465831.jpeg?auto=compress&cs=tinysrgb&w=800' },
   { name: 'Eucerin', country: 'Germany', image: 'https://images.pexels.com/photos/4465121/pexels-photo-4465121.jpeg?auto=compress&cs=tinysrgb&w=800' },
@@ -216,8 +216,9 @@ function normalizeProductRecord(record: any): Product {
   const type = (product.type ?? 'Serums') as Product['type'];
   const brand = String(product.brand ?? '').trim();
   const id = String(product.id ?? record?.id ?? 'product-' + Date.now());
-  const image = typeof product.image === 'string' && product.image.trim()
-    ? product.image
+  const storedImage = typeof product.image === 'string' ? product.image.trim() : '';
+  const image = storedImage && !storedImage.includes('/photos/3737536/')
+    ? storedImage
     : getProductPlaceholderImage(type);
   const imageOverride = productImageOverrides[id];
   const useImageOverride = Boolean(imageOverride && isProductPlaceholderImage(image));
@@ -248,6 +249,15 @@ function normalizeProductRecord(record: any): Product {
   };
 }
 
+function getProductIdentity(product: Product) {
+  const barcode = product.barcode?.trim().toLowerCase();
+  if (barcode) return `barcode:${barcode}`;
+
+  const brand = product.brand.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const name = product.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return `${brand}:${name}`;
+}
+
 export function setProducts(nextProducts: Product[]) {
   products = nextProducts;
   refreshBrandDirectory();
@@ -264,19 +274,41 @@ export function removeProduct(productId: string) {
 }
 
 export async function hydrateProductsFromSupabase() {
-  const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+  const pageSize = 500;
+  const rows: unknown[] = [];
 
-  if (error) {
-    console.warn('Products table unavailable in Supabase yet; using local catalog fallback.', error.message);
-    return products;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      console.warn('Products table unavailable in Supabase yet; using local catalog fallback.', error.message);
+      return products;
+    }
+
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
   }
 
-  const nextProducts = (data ?? []).map(normalizeProductRecord);
-  if (nextProducts.length > 0) {
-    products = nextProducts;
-    refreshBrandDirectory();
+  const remoteProducts = rows.map(normalizeProductRecord);
+  const mergedProducts: Product[] = [];
+  const seenIds = new Set<string>();
+  const seenIdentities = new Set<string>();
+
+  for (const product of [...remoteProducts, ...products]) {
+    const identity = getProductIdentity(product);
+    if (seenIds.has(product.id) || seenIdentities.has(identity)) continue;
+    seenIds.add(product.id);
+    seenIdentities.add(identity);
+    mergedProducts.push(product);
   }
 
+  products = mergedProducts;
+  refreshBrandDirectory();
   return products;
 }
 
@@ -296,14 +328,59 @@ export async function saveProductToSupabase(product: Product) {
   const { data, error } = await supabase.from('products').upsert(payload, { onConflict: 'id' }).select().single();
 
   if (error) {
-    console.warn('Supabase product write failed; keeping the change in local catalog only.', error.message);
-    addProduct(product);
-    return product;
+    throw new Error(`Could not save product to Supabase: ${error.message}`);
+  }
+
+  return normalizeProductRecord(data);
+}
+
+export async function updateProductInSupabase(product: Product) {
+  const payload = {
+    id: product.id,
+    name: product.name,
+    brand: product.brand,
+    type: product.type,
+    price: product.price,
+    image: product.image,
+    description: product.description,
+    stock: product.stock,
+    product_data: product,
+  };
+
+  const { data, error } = await supabase.from('products').upsert(payload, { onConflict: 'id' }).select().single();
+
+  if (error) {
+    throw new Error(`Could not update product: ${error.message}`);
   }
 
   const normalized = normalizeProductRecord(data);
-  addProduct(normalized);
+  setProducts(products.map((existing) => existing.id === normalized.id ? normalized : existing));
   return normalized;
+}
+
+export async function uploadProductImage(file: File, productId: string) {
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Choose a JPG, PNG, or WEBP image.');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Product images must be 5 MB or smaller.');
+  }
+
+  const safeProductId = productId.replace(/[^a-zA-Z0-9_-]/g, '-');
+  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+  const path = `${safeProductId}/${Date.now()}.${extension}`;
+  const { data, error } = await supabase.storage.from('product-images').upload(path, file, {
+    cacheControl: '3600',
+    contentType: file.type,
+    upsert: false,
+  });
+
+  if (error) {
+    throw new Error(`Could not upload product image: ${error.message}`);
+  }
+
+  return supabase.storage.from('product-images').getPublicUrl(data.path).data.publicUrl;
 }
 
 export async function deleteProductFromSupabase(productId: string) {
@@ -325,7 +402,7 @@ products = [
     brand: 'Beauty of Joseon',
     type: 'Sunscreen',
     price: 13900,
-    image: img(3737536),
+    image: getProductPlaceholderImage('Sunscreen'),
     description:
       'A lightweight, hydrating daily sunscreen with rice extract and provitamin B5. Provides broad-spectrum SPF 50+ protection without white cast, leaving skin dewy and comfortable.',
     keyIngredients: ['Rice Extract', 'Provitamin B5', 'Niacinamide'],
@@ -7318,6 +7395,150 @@ products = [
     stock: 12,
   },
 ];
+
+const requestedProductData: Array<[string, string, ProductType, number]> = [
+  ['COSRX Advanced Snail 96 Mucin Power Essence 100ml', 'COSRX', 'Serums', 18500],
+  ['COSRX Advanced Snail 92 All In One Cream 100g', 'COSRX', 'Moisturizers', 19500],
+  ['COSRX Low pH Good Morning Gel Cleanser 150ml', 'COSRX', 'Cleansers', 13500],
+  ['JUMISO Snail Mucin 95 + Peptide Facial Essence 140ml', 'JUMISO', 'Serums', 19500],
+  ['JUMISO Snail Mucin 88 + Peptide Facial Cream 100ml', 'JUMISO', 'Moisturizers', 19500],
+  ['Anua Heartleaf 77% Soothing Toner 250ml', 'Anua', 'Toners', 21000],
+  ['Anua Niacinamide 10% + TXA 4% Dark Spot Correcting Serum 30ml', 'Anua', 'Serums', 22500],
+  ['Anua Peach 70% Niacinamide Serum 30ml', 'Anua', 'Serums', 22500],
+  ['Medicube Collagen Jelly Cream 110ml', 'Medicube', 'Moisturizers', 28000],
+  ['Medicube Zero Pore Pad 2.0', 'Medicube', 'Toner Pads', 26000],
+  ['Medicube Deep Vita C Capsule Cream', 'Medicube', 'Moisturizers', 28000],
+  ['SKIN1004 Madagascar Centella Ampoule 100ml', 'SKIN1004', 'Serums', 19500],
+  ['SKIN1004 Madagascar Centella Light Cleansing Oil 200ml', 'SKIN1004', 'Cleansing Oils', 20500],
+  ['Beauty of Joseon Relief Sun Rice + Probiotics SPF50+ 50ml', 'Beauty of Joseon', 'Sunscreen', 17500],
+  ['Beauty of Joseon Glow Serum Propolis + Niacinamide 30ml', 'Beauty of Joseon', 'Serums', 16500],
+  ['TIRTIR Milk Skin Toner 150ml', 'TIRTIR', 'Toners', 24000],
+  ['AXIS-Y Dark Spot Correcting Glow Serum 50ml', 'AXIS-Y', 'Serums', 18000],
+  ['Acwell Licorice pH Balancing Cleansing Toner 150ml', 'Acwell', 'Toners', 16500],
+  ['Some By Mi AHA BHA PHA 30 Days Miracle Toner 150ml', 'Some By Mi', 'Toners', 17500],
+  ['The Ordinary Niacinamide 10% + Zinc 1% 30ml', 'The Ordinary', 'Serums', 14500],
+  ['The Ordinary Alpha Arbutin 2% + HA 30ml', 'The Ordinary', 'Serums', 16500],
+  ['The Ordinary Glycolic Acid 7% Exfoliating Toner 240ml', 'The Ordinary', 'Exfoliants', 21500],
+  ['The Ordinary Hyaluronic Acid 2% + B5 30ml', 'The Ordinary', 'Serums', 15500],
+  ['PanOxyl Acne Foaming Wash 10% Benzoyl Peroxide 156g', 'PanOxyl', 'Cleansers', 18500],
+  ['PanOxyl Acne Creamy Wash 4% Benzoyl Peroxide 170g', 'PanOxyl', 'Cleansers', 18000],
+  ['Neutrogena Oil-Free Acne Wash Twin Pack', 'Neutrogena', 'Cleansers', 22000],
+  ['Neutrogena Body Clear Acne Body Wash 250ml', 'Neutrogena', 'Body Care', 13500],
+  ['La Roche-Posay Effaclar Purifying Foaming Gel 400ml', 'La Roche-Posay', 'Cleansers', 29500],
+  ['La Roche-Posay Lipikar Balm AP+M 400ml', 'La Roche-Posay', 'Body Care', 32000],
+  ['Bioderma Sensibio H2O Micellar Water 500ml', 'Bioderma', 'Cleansers', 24500],
+  ['CeraVe Daily Moisturizing Lotion 473ml', 'CeraVe', 'Body Care', 24000],
+  ['CeraVe Moisturizing Cream Tub', 'CeraVe', 'Moisturizers', 25000],
+  ['CeraVe Foaming Facial Cleanser 473ml', 'CeraVe', 'Cleansers', 23500],
+  ['CeraVe Hydrating Facial Cleanser 473ml', 'CeraVe', 'Cleansers', 23500],
+  ['CeraVe SA Smoothing Cleanser 236ml', 'CeraVe', 'Cleansers', 21500],
+  ['Cetaphil Moisturizing Lotion Twin Pack', 'Cetaphil', 'Body Care', 28000],
+  ['Lubriderm Daily Moisture Lotion', 'Lubriderm', 'Body Care', 18000],
+  ['Jergens Deeply Nourishing Extra Dry Skin Lotion', 'Jergens', 'Body Care', 16500],
+  ['Eucerin Advanced Repair Lotion 500ml', 'Eucerin', 'Body Care', 22500],
+  ['Eucerin Roughness Relief Lotion 500ml', 'Eucerin', 'Body Care', 23500],
+  ['Eucerin Original Healing Cream 454g', 'Eucerin', 'Body Care', 24000],
+  ['Healthy Nature Flawless White Face Cream', 'Healthy Nature', 'Moisturizers', 6500],
+  ['Healthy Nature Snow White & Radiant Face Cream', 'Healthy Nature', 'Moisturizers', 6500],
+  ['Glutathione Vitamin C Face Cream 50g', 'APEX SKINCARE', 'Moisturizers', 6000],
+  ['Vaseline Gluta-Hya Dewy Radiance Lotion 200ml', 'Vaseline', 'Body Care', 9500],
+  ['Vaseline Gluta-Hya Flawless Glow Lotion 200ml', 'Vaseline', 'Body Care', 9500],
+  ['Vaseline Intensive Care Cocoa Radiant Body Lotion 400ml', 'Vaseline', 'Body Care', 8500],
+  ['Vaseline Intensive Care Advanced Repair Lotion 400ml', 'Vaseline', 'Body Care', 8500],
+  ['Vaseline Intensive Care Essential Healing Lotion 400ml', 'Vaseline', 'Body Care', 8500],
+  ['Vaseline Healthy Bright Daily Brightening Lotion 400ml', 'Vaseline', 'Body Care', 9000],
+  ['Medix 5.5 Vitamin C + Turmeric Firming Cream 444ml', 'Medix 5.5', 'Body Care', 16000],
+  ['Medix 5.5 Retinol + Ferulic Acid Anti-Sagging Treatment 444ml', 'Medix 5.5', 'Body Care', 16000],
+  ['Bio-Oil Skincare Body Oil 125ml', 'Bio-Oil', 'Body Care', 14000],
+  ['Topicrem Ultra-Moisturizing Body Milk 500ml', 'Topicrem', 'Body Care', 24500],
+  ['Topicrem UH Ultra-Hydrating Body Oil 100ml', 'Topicrem', 'Body Care', 19500],
+  ['Sebamed Moisturizing Body Lotion 400ml', 'Sebamed', 'Body Care', 18500],
+  ['QEI+ Paris Harmonie Body Lotion 500ml', 'QEI+', 'Body Care', 18500],
+  ['QEI+ Or & Argan Toning Body Lotion 500ml', 'QEI+', 'Body Care', 19500],
+  ['QEI+ Privilege Body Lotion 500ml', 'QEI+', 'Body Care', 19500],
+  ['Fair & White So White! Skin Perfector Lotion 500ml', 'Fair & White', 'Body Care', 18000],
+  ['Fair & White Original Glutathion Extra Body Lotion 500ml', 'Fair & White', 'Body Care', 18500],
+  ["Palmer's Cocoa Butter Formula Daily Skin Therapy Lotion 400ml", "Palmer's", 'Body Care', 11500],
+  ["Palmer's Cocoa Butter Formula Skin Therapy Oil 150ml", "Palmer's", 'Body Care', 12500],
+  ['Skin Doctor Carrot & Papaya Body Lotion 500ml', 'Skin Doctor', 'Body Care', 7500],
+  ['LightenUp Plus Lightening Body Lotion 400ml', 'LightenUp Plus', 'Body Care', 13500],
+  ['Nivea Radiant & Beauty Even Glow Body Lotion 400ml', 'Nivea', 'Body Care', 8500],
+  ['Olay Quench Body Lotion', 'Olay', 'Body Care', 12500],
+  ["Dr Teal's Moisturizing Bath & Body Oil 260ml", "Dr. Teal's", 'Body Care', 11000],
+  ["Dr Teal's Glow & Radiance Vitamin C Soap 3-Pack", "Dr. Teal's", 'Body Care', 7500],
+  ["Dr Teal's Glow & Radiance Vitamin C Body Wash 710ml", "Dr. Teal's", 'Body Care', 11500],
+  ["Dr Teal's Eucalyptus & Spearmint Body Wash 710ml", "Dr. Teal's", 'Body Care', 11500],
+  ['Pure Glycerine Moisturizing Body Oil', 'APEX SKINCARE', 'Body Care', 3500],
+  ['St. Ives Fresh Skin Apricot Body Wash 650ml', 'St. Ives', 'Body Care', 9500],
+  ['St. Ives Soothing Oatmeal & Shea Butter Body Wash 650ml', 'St. Ives', 'Body Care', 9500],
+  ['St. Ives Sea Salt & Pacific Kelp Exfoliating Body Wash 650ml', 'St. Ives', 'Body Care', 9500],
+  ['Dove Deep Moisture Body Wash 500ml', 'Dove', 'Body Care', 8500],
+  ['Dove Pampering Shea Butter & Vanilla Body Wash 500ml', 'Dove', 'Body Care', 8500],
+  ['Dove Exfoliating Body Polish Scrub 298g', 'Dove', 'Body Care', 9500],
+  ['Dove Original Beauty Bar Soap Pack', 'Dove', 'Body Care', 6500],
+  ['Dove Pink Rosa Beauty Bar Soap Pack', 'Dove', 'Body Care', 6500],
+  ['Dove Shea Butter Beauty Bar Soap Pack', 'Dove', 'Body Care', 6500],
+  ['Olay Fresh Outlast Body Wash 650ml', 'Olay', 'Body Care', 11000],
+  ['Olay Cleansing & Nourishing Body Wash with Hyaluronic Acid 530ml', 'Olay', 'Body Care', 12500],
+  ['Olay Cleansing & Brightening Body Wash with Vitamin C 530ml', 'Olay', 'Body Care', 12500],
+  ['Cosmo Radiance Shower Gel 750ml', 'Cosmo', 'Body Care', 5500],
+  ['Cosmo Honey & Milk Bath Gel 750ml', 'Cosmo', 'Body Care', 5500],
+  ['Cosmo Retinol & Amino Acid Shower Gel 750ml', 'Cosmo', 'Body Care', 6000],
+  ['Cosmo Olive & Coconut Body Wash 750ml', 'Cosmo', 'Body Care', 5500],
+  ['Adidas Ice Dive 3-in-1 Shower Gel 400ml', 'Adidas', 'Body Care', 6500],
+  ['Adidas Active Start Shower Gel 400ml', 'Adidas', 'Body Care', 6500],
+  ['Kojie San Skin Lightening Kojic Acid Soap', 'Kojie San', 'Body Care', 4500],
+  ['Carrot & Papaya Brightening Bar Soap', 'APEX SKINCARE', 'Body Care', 2500],
+  ['Just 4 You Eau de Parfum 100ml', 'Just For You', 'Perfumes', 15000],
+  ['Boss Man Eau de Parfum 100ml', 'Boss Man', 'Perfumes', 15000],
+  ['Avanti Eau de Parfum 100ml', 'Avanti', 'Perfumes', 14000],
+  ['Stellar Eau de Parfum 100ml', 'Stellar', 'Perfumes', 16000],
+  ['Vertigo Eau de Parfum 100ml', 'Vertigo', 'Perfumes', 15000],
+  ['Sexy Eau de Parfum 100ml', 'Sexy', 'Perfumes', 12000],
+  ['666 Eau de Parfum 100ml', '666', 'Perfumes', 14000],
+  ['Nashein Eau de Parfum 100ml', 'Nashein', 'Perfumes', 18000],
+  ['Tusk Eau de Parfum 100ml', 'Tusk', 'Perfumes', 18000],
+  ['Kaly Eau de Parfum 100ml', 'Kaly', 'Perfumes', 15000],
+  ['Saada Eau de Parfum 100ml', 'Saada', 'Perfumes', 16000],
+  ['Impact Eau de Parfum 100ml', 'Impact', 'Perfumes', 16000],
+  ['Discover Eau de Parfum 100ml', 'Discover', 'Perfumes', 16000],
+  ['Victory Eau de Parfum 100ml', 'Victory', 'Perfumes', 16000],
+  ['Arabian Misk Oud Eau de Parfum 100ml', 'Arabian Misk Oud', 'Perfumes', 18000],
+  ['Storm Deodorant Body Spray 200ml', 'Storm', 'Perfumes', 3500],
+  ['Garden Reed Diffuser', 'Garden', 'Perfumes', 8500],
+  ['Mango & Botanical Reed Diffuser', 'Mango & Botanical', 'Perfumes', 8500],
+];
+
+const existingProductNames = new Set(products.map((product) => product.name.trim().toLocaleLowerCase()));
+const requestedProductAdditions: Product[] = requestedProductData.flatMap(([name, brand, type, price]) => {
+  const normalizedName = name.trim().toLocaleLowerCase();
+  if (existingProductNames.has(normalizedName)) return [];
+  existingProductNames.add(normalizedName);
+
+  const id = `requested-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+  const imageOverride = productImageOverrides[id];
+  return [{
+    id,
+    name,
+    brand,
+    type,
+    price,
+    image: imageOverride?.image ?? getProductPlaceholderImage(type),
+    imageAttribution: imageOverride?.attribution,
+    description: '',
+    keyIngredients: [],
+    skinTypes: [],
+    skinConcerns: [],
+    ingredients: [],
+    collections: type === 'Perfumes' ? [] : type === 'Body Care' ? ['Body Care'] : ['Face'],
+    rating: 5,
+    reviewCount: 0,
+    reviews: [],
+    stock: 12,
+  }];
+});
+
+products.push(...requestedProductAdditions);
 
 refreshBrandDirectory();
 
