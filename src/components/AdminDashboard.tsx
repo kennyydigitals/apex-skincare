@@ -29,6 +29,7 @@ import {
   saveProductToSupabase,
   deleteProductFromSupabase,
   updateProductInSupabase,
+  syncMissingProductsToSupabase,
   uploadProductImage,
   setProducts as setCatalogProducts,
 } from '@/data';
@@ -227,6 +228,7 @@ export default function AdminDashboard() {
   const [savingNewProduct, setSavingNewProduct] = useState(false);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
   const [productError, setProductError] = useState('');
+  const [productSyncMessage, setProductSyncMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [importingSpreadsheet, setImportingSpreadsheet] = useState(false);
   const [importError, setImportError] = useState('');
@@ -474,6 +476,17 @@ export default function AdminDashboard() {
 
       const catalog = await hydrateProductsFromSupabase();
       setProducts(catalog);
+      try {
+        const syncedCount = await syncMissingProductsToSupabase(catalog);
+        setProductSyncMessage(
+          syncedCount > 0
+            ? `Added ${syncedCount} products from the store catalog to the admin database.`
+            : 'Store catalog is fully synced.'
+        );
+      } catch (error) {
+        console.error('Product catalog sync failed:', error);
+        setProductError(error instanceof Error ? error.message : 'Could not sync the store catalog.');
+      }
       setLoading(false);
     };
 
@@ -728,6 +741,13 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              {productError && (
+                <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{productError}</p>
+              )}
+
+              {productSyncMessage && (
+                <p className="mb-4 rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">{productSyncMessage}</p>
+              )}
               {productError && (
                 <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{productError}</p>
               )}

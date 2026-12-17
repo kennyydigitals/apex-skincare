@@ -258,6 +258,20 @@ function getProductIdentity(product: Product) {
   return `${brand}:${name}`;
 }
 
+function productRecordPayload(product: Product) {
+  return {
+    id: product.id,
+    name: product.name,
+    brand: product.brand,
+    type: product.type,
+    price: product.price,
+    image: product.image,
+    description: product.description,
+    stock: product.stock,
+    product_data: product,
+  };
+}
+
 export function setProducts(nextProducts: Product[]) {
   products = nextProducts;
   refreshBrandDirectory();
@@ -313,19 +327,7 @@ export async function hydrateProductsFromSupabase() {
 }
 
 export async function saveProductToSupabase(product: Product) {
-  const payload = {
-    id: product.id,
-    name: product.name,
-    brand: product.brand,
-    type: product.type,
-    price: product.price,
-    image: product.image,
-    description: product.description,
-    stock: product.stock,
-    product_data: product,
-  };
-
-  const { data, error } = await supabase.from('products').upsert(payload, { onConflict: 'id' }).select().single();
+  const { data, error } = await supabase.from('products').upsert(productRecordPayload(product), { onConflict: 'id' }).select().single();
 
   if (error) {
     throw new Error(`Could not save product to Supabase: ${error.message}`);
@@ -335,19 +337,7 @@ export async function saveProductToSupabase(product: Product) {
 }
 
 export async function updateProductInSupabase(product: Product) {
-  const payload = {
-    id: product.id,
-    name: product.name,
-    brand: product.brand,
-    type: product.type,
-    price: product.price,
-    image: product.image,
-    description: product.description,
-    stock: product.stock,
-    product_data: product,
-  };
-
-  const { data, error } = await supabase.from('products').upsert(payload, { onConflict: 'id' }).select().single();
+  const { data, error } = await supabase.from('products').upsert(productRecordPayload(product), { onConflict: 'id' }).select().single();
 
   if (error) {
     throw new Error(`Could not update product: ${error.message}`);
@@ -356,6 +346,51 @@ export async function updateProductInSupabase(product: Product) {
   const normalized = normalizeProductRecord(data);
   setProducts(products.map((existing) => existing.id === normalized.id ? normalized : existing));
   return normalized;
+}
+
+export async function syncMissingProductsToSupabase(catalog: Product[]) {
+  const pageSize = 500;
+  const existingProducts: Product[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      throw new Error(`Could not check the saved product catalog: ${error.message}`);
+    }
+
+    existingProducts.push(...(data ?? []).map(normalizeProductRecord));
+    if (!data || data.length < pageSize) break;
+  }
+
+  const existingIds = new Set(existingProducts.map((product) => product.id));
+  const existingIdentities = new Set(existingProducts.map(getProductIdentity));
+  const missingById = new Map<string, Product>();
+
+  for (const product of catalog) {
+    const identity = getProductIdentity(product);
+    if (!existingIds.has(product.id) && !existingIdentities.has(identity)) {
+      missingById.set(product.id, product);
+    }
+  }
+
+  const missingProducts = [...missingById.values()];
+  for (let offset = 0; offset < missingProducts.length; offset += 50) {
+    const batch = missingProducts.slice(offset, offset + 50);
+    const { error } = await supabase
+      .from('products')
+      .upsert(batch.map(productRecordPayload), { onConflict: 'id' });
+
+    if (error) {
+      throw new Error(`Could not sync all products to the admin catalog: ${error.message}`);
+    }
+  }
+
+  return missingProducts.length;
 }
 
 export async function uploadProductImage(file: File, productId: string) {
